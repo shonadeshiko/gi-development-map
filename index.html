@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>水のたまる地形は開発されやすいか — 論文A v8.1 の地図（56 試作）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<style>
+/* 土台: 57 viewer_site（infiltration-map のレスポンシブを直した版から作ったもの） */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121417);--panel:light-dark(#f3f2ef,#1c1f23);--ink:light-dark(#1b1d20,#e8e8e6);--mute:light-dark(#5b5f66,#a3a8ae);--line:light-dark(#d9d7d2,#33373d);--acc:light-dark(#b2401c,#f08a5d)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+:root{--page:1400px;--gut:clamp(12px,2.5vw,40px)}
+.band{padding:clamp(20px,3.5vw,48px) var(--gut)}
+.wrap{max-width:var(--page);margin:0 auto}
+h1,.lede{word-break:keep-all;overflow-wrap:anywhere}
+h1{font-size:clamp(24px,3vw,40px);line-height:1.25;margin:0 0 14px;font-weight:900;text-wrap:balance}
+h2{font-size:22px;line-height:1.25;margin:0 0 12px;font-weight:700;word-break:keep-all;overflow-wrap:anywhere}
+.lede{font-size:clamp(15px,1.25vw,17px);max-width:46em;margin:0;word-break:auto-phrase}
+.head{display:grid;grid-template-columns:minmax(0,1fr);gap:20px 48px;align-items:center}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px 28px}
+.figs div{display:flex;flex-direction:column;gap:2px}.figs b{font-size:clamp(22px,2.1vw,30px);line-height:1.1;font-weight:900;color:var(--acc);white-space:nowrap;font-variant-numeric:tabular-nums}.figs span{font-size:13px;line-height:1.45;color:var(--mute)}
+@media(min-width:1100px){.head{grid-template-columns:minmax(0,1.7fr) minmax(280px,1fr)}.figs{grid-template-columns:minmax(0,1fr);border-left:1px solid var(--line);padding-left:28px}}
+.mapband{padding:0 var(--gut)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;max-width:var(--page);margin:0 auto 8px}
+.seg{display:flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border:0;background:var(--panel);color:var(--ink);cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--acc);color:light-dark(#fff,#121417);font-weight:700}
+@media(max-width:700px){.seg{width:100%}.seg button{flex:1 1 auto}}
+button:focus-visible,select:focus-visible{outline:3px solid #e6a23c;outline-offset:2px}
+label.chk{display:flex;gap:6px;align-items:center;font-size:15px;min-height:44px;padding:0 6px}
+label.chk input[type=checkbox]{width:20px;height:20px}
+input[type=range]{width:110px;flex:none;accent-color:#b2401c}
+.fig{position:relative;height:min(78vh,880px);min-height:420px;max-width:var(--page);margin:0 auto;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#dfe6ee}
+#map{position:absolute;inset:0;font:inherit}
+.leaflet-container .leaflet-control-attribution{font-size:11px}
+.leaflet-bar a{width:40px;height:40px;line-height:40px;font-size:20px}
+.leaflet-popup-content{font:13px/1.5 "Zen Kaku Gothic New",system-ui,sans-serif;margin:12px 14px}
+.leaflet-popup-content table{font-size:13px;margin:4px 0;width:100%;border-collapse:collapse}.leaflet-popup-content td,.leaflet-popup-content th{padding:2px 4px;border-bottom:1px solid #e4e2dd;text-align:left}
+.leaflet-popup-content td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.leaflet-popup-content .small{color:#5b5f66;font-size:12px}
+.tg{display:inline-block;min-width:1.6em;text-align:center;border-radius:4px;color:#fff;font-weight:700;padding:0 4px}
+.hud{position:absolute;z-index:1000;left:10px;bottom:22px;background:color-mix(in srgb,var(--bg) 88%,transparent);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:13px;line-height:1.5;pointer-events:none;max-width:calc(100% - 20px)}
+.load{position:absolute;inset:0;z-index:1100;display:grid;place-items:center;background:color-mix(in srgb,var(--bg) 70%,transparent);font-size:15px}
+.legend{max-width:var(--page);margin:10px auto 0;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:13px;color:var(--mute)}
+.legend span{display:inline-flex;gap:5px;align-items:center;white-space:nowrap}.legend i{display:inline-block;width:16px;height:12px;border-radius:2px}
+.note{max-width:var(--page);margin:6px auto 0;font-size:13px;color:var(--mute)}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px}
+@media(max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border-bottom:1px solid var(--line);padding:7px 6px;text-align:left;vertical-align:top}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.main td{font-weight:700}
+.panel{background:var(--panel);border-radius:12px;padding:18px 20px}
+ul{padding-left:1.2em;margin:8px 0}li{margin:5px 0}
+.small{font-size:13px;color:var(--mute)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:9em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:8.5em;margin-inline-start:-9em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.fig{height:70vh}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band"><div class="wrap head"><div>
+<h1>水のたまる地形は、<wbr>開発されやすいか。<wbr><span style="white-space:nowrap">向きはそろう、</span><wbr>大きさは小さい</h1>
+<p class="lede">環境省の地形データから「水が集まり、とどまりやすい土地（高GI地形）」を全国の500mメッシュで出し、JAXA の土地被覆で開発されたかを2つの期間で見ました。土地被覆図は年ごとに判読が揺れるため、<b>3時点で続いた人工構造物への変化だけ</b>を開発とみなす定義（持続人工構造物）に替えると、従来の定義では期間によって逆になっていた結論が、<b>どちらの期間でも「高GI地形のほうが開発されやすい」</b>にそろいました。定義と期間を切り替えて見比べられます。</p>
+</div>
+<div class="figs" id="figs"></div>
+</div></header>
+
+<section class="mapband" aria-label="地図">
+<div class="bar">
+<div class="seg" id="layers" role="group" aria-label="表示する値"></div>
+<div class="seg" id="defs" role="group" aria-label="開発の定義"></div>
+<div class="seg" id="wins" role="group" aria-label="期間"></div>
+</div>
+<div class="bar">
+<div class="seg" id="bases" role="group" aria-label="背景"></div>
+<label class="chk"><input type="checkbox" id="hiOnly"> 高GIのみ</label>
+<label class="chk">濃さ <input type="range" id="alpha" min="0.2" max="1" step="0.05" value="0.8" aria-label="メッシュの濃さ"></label>
+</div>
+<div class="fig"><div id="map"></div>
+<div class="load" id="load">データを読み込み中…（約14MB）</div>
+<div class="hud" id="hud">ドラッグで移動、ホイール・ピンチで拡大、クリックでそのメッシュの4通りの類型</div></div>
+<div class="legend" id="legend"></div>
+<p class="note" id="lnote"></p>
+</section>
+
+<section class="band"><div class="wrap cols">
+<div>
+<h2>開発の定義を変えると何が変わるか</h2>
+<p class="small">開発進行率の比 = 高GI地形で開発が進んだ（純開発率 +5%超）メッシュの割合 ÷ 低GI地形の割合。1 より大きいほど高GI地形に偏る。括弧は95%信頼区間（2次メッシュ単位のブロックブートストラップ）。非対称比 =（高GIの開発/回復）÷（低GIの開発/回復）。</p>
+<div class="scroll"><table class="stack" id="t2b"><thead><tr><th>期間</th><th>定義</th><th class="n">開発進行率の比</th><th class="n">高GI 開発%</th><th class="n">低GI 開発%</th><th class="n">非対称比</th></tr></thead><tbody></tbody></table></div>
+</div>
+<div>
+<h2>空間回帰（全国 139万メッシュ）</h2>
+<p class="small">GI地形スコアが 1 上がると、持続人工構造物の開発率が何ポイント変わるか（総効果）。統制 = 浸水想定区域・2020年水田率・森林率を加えた式。</p>
+<div class="scroll"><table class="stack" id="tsp"><thead><tr><th>式</th><th class="n">短期 2020–2024</th><th class="n">長期 2011–2022</th></tr></thead><tbody></tbody></table></div>
+<p class="small">47都道府県では、統制なしで短期46・長期47都道府県が正で有意（従来の定義では短期45都道府県が負）。統制ありでは短期は正17・負10・非有意20に割れる。</p>
+</div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap panel">
+<h2>この地図で言えること・言えないこと</h2>
+<ul>
+<li>従来の定義（人工構造物・裸地・太陽光・温室、持続を問わない）では、長期は「高GIほど開発」、短期は「高GIほど回復」と逆になっていた。<b>逆になっていたのは「回復」のほう</b>で、短期の高GIの回復の83%は2011年時点でも水田・畑地（農地の誤判読が戻ったもの）、長期の低GIの回復は伐採跡の森林の再生が大半だった。</li>
+<li>開発の側だけを、3時点で続いた人工構造物に限って見ると、どちらの期間でも高GI地形のほうが開発の割合が高い（長期7.2倍・短期13.9倍）。</li>
+<li>ただし<b>偏りの大部分は「低GI地形には山地・森林が多く、もともと開発が起きない」ことによる</b>。森林の少ない未市街化地どうしで比べると1.3倍（長期）・2.1倍（短期）にとどまり、立地を統制した効果は小さい。</li>
+<li>長期は2011年の旧版との比較で、版の違いによる水増しが残る（持続人工構造物でも高GIの50%が「開発進行」）。地図の色の濃さを開発の速さとして読まないこと。</li>
+<li>写真判読による精度の検証はしていない。人工構造物に限ったので、造成中の裸地や太陽光発電所への転換は数えていない（開発を少なめに数える）。</li>
+<li>500mメッシュは標準4次メッシュ（緯度経度、EPSG:4326）。地図は Leaflet（Web メルカトル）で表示している。低GI地形の F（安定）は描いていない。</li>
+</ul>
+<p class="small">出典: JAXA「高解像度土地利用土地被覆図」v16.09（2011年）・v25.04（2020・2022・2024年）、環境省 Eco-DRR 基礎情報（TWI・HAND から GI地形スコアを算出）、国土数値情報 行政区域。背景は地理院タイル（淡色地図・全国最新写真）。外部脳 PJ56 試作（2026-12-23、scripts/01〜06）、論文A 日本語版 v8.1 の数値と同じ。</p>
+</div></section>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script>
+{
+const LAT4=1/240,LON4=1/160;
+const LAYERS=[["t","類型"],["v","開発率"]];
+const DEFS=[["v4","持続人工構造物"],["v0","従来の定義"]];
+const WINS=[["s","短期 2020–2024"],["l","長期 2011–2022"]];
+const BASES=[["pale","淡色地図"],["photo","航空写真"]];
+const TN=["A 喪失進行地","B 優先確保地","C 自然回復地","D 低適地開発","E 低適地回復","F 安定低適地"];
+const TD=["高GI×開発進行","高GI×安定","高GI×回復","低GI×開発進行","低GI×回復",""];
+const TC=["#d62728","#2ca02c","#1f77b4","#f2a65a","#9ecae1",null];
+const VBR=[0.0001,1,3,10,30,60],VLAB=["0","1%未満","1〜3%","3〜10%","10〜30%","30〜60%","60%以上"];
+const VPAL=["#c9ccd1","#fde5c8","#fbbf86","#f48c52","#de5a2d","#b2361a","#7a1e0e"];
+const hud=document.getElementById("hud"),esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let D=null,C=null,N=0,layer="t",def="v4",win="l",hiOnly=false,alpha=0.8,IDX=new Map(),BK=new Map(),ORDER=null;
+
+const map=L.map("map",{zoomSnap:0.25,minZoom:4,maxZoom:18,maxBounds:[[18,115],[50,155]],preferCanvas:true});
+map.attributionControl.setPrefix(false);
+const BL={pale:L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png",{maxZoom:18,attribution:'<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>'}),
+ photo:L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg",{maxZoom:18,attribution:'<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル（全国最新写真）</a>'})};
+let base="pale";BL.pale.addTo(map);
+map.createPane("ov").style.zIndex=350;map.createPane("selp").style.zIndex=640;
+
+// 類型 4 通りの取り出し: t = 従来短期 + 6×従来長期 + 36×持続短期 + 216×持続長期
+const typeOf=(i,d,w)=>Math.floor(C.t[i]/({v0s:1,v0l:6,v4s:36,v4l:216}[d+w]))%6;
+const hiGI=i=>C.g[i]>=35;
+function vrate(i){if(def==="v4")return(win==="s"?C.vs[i]:C.vl[i])/10;return(win==="s"?C.ns[i]:C.nl[i])/10}
+function cls(i){if(layer==="t")return typeOf(i,def,win);const v=vrate(i);if(v<=0)return 0;let j=1;while(j<VBR.length&&v>=VBR[j])j++;return j}
+function color(c){return layer==="t"?TC[c]:VPAL[c]}
+// 重ね順: 類型は B・E を下、A・C・D を上に。開発率は大きいほど上
+const RANK=[5,1,4,3,2,0];
+function rank(i){const c=cls(i);return layer==="t"?RANK[c]:c}
+
+const Grid=L.GridLayer.extend({createTile(cp){const t=document.createElement("canvas"),sz=this.getTileSize();t.width=sz.x;t.height=sz.y;if(!C)return t;
+ const x=t.getContext("2d"),z=cp.z,nw=map.unproject([cp.x*sz.x,cp.y*sz.y],z),se=map.unproject([(cp.x+1)*sz.x,(cp.y+1)*sz.y],z);
+ const r0=Math.floor((46-nw.lat)/LAT4)-1,r1=Math.floor((46-se.lat)/LAT4)+1,c0=Math.floor((nw.lng-122)/LON4)-1,c1=Math.floor((se.lng-122)/LON4)+1;
+ const list=[];for(let br=r0>>5;br<=r1>>5;br++)for(let bc=c0>>5;bc<=c1>>5;bc++){const b=BK.get(br*10000+bc);if(b)for(const i of b)list.push(i)}
+ list.sort((a,b)=>ORDER[a]-ORDER[b]);
+ const ox=cp.x*sz.x,oy=cp.y*sz.y;x.globalAlpha=alpha;
+ for(const i of list){if(hiOnly&&!hiGI(i))continue;const c=cls(i);if(layer==="t"&&c===5)continue;if(layer==="v"&&!hiGI(i)&&c===0)continue;
+  const r=C.r[i],cc=C.c[i],p0=map.project([46-r*LAT4,122+cc*LON4],z),p1=map.project([46-(r+1)*LAT4,122+(cc+1)*LON4],z);
+  let w=p1.x-p0.x,h=p1.y-p0.y,px=p0.x-ox,py=p0.y-oy;if(w<1.5){px-=(1.5-w)/2;w=1.5}if(h<1.5){py-=(1.5-h)/2;h=1.5}
+  x.fillStyle=color(c);x.fillRect(px,py,w,h)}
+ return t}});
+const OV=new Grid({pane:"ov",minZoom:4,maxZoom:18,updateWhenZooming:false});
+function reorder(){ORDER=new Float64Array(N);for(let i=0;i<N;i++)ORDER[i]=rank(i)}
+function redraw(){reorder();OV.redraw();legend()}
+const DEFN={v4:"持続人工構造物（人工構造物のみ・3時点で続いた変化）",v0:"従来の定義（人工構造物・裸地・太陽光・温室、持続を問わない）"};
+function legend(){const L_=document.getElementById("legend"),W=win==="s"?"短期 2020→2024":"長期 2011→2022";
+ if(layer==="t"){L_.innerHTML=TN.slice(0,5).map((n,j)=>`<span><i style="background:${TC[j]}"></i>${esc(n)}（${esc(TD[j])}）</span>`).join("");
+  document.getElementById("lnote").textContent=`${W}、${DEFN[def]}。高GI = GI地形スコア3.5以上。開発進行・回復は純開発率（開発 − 回復）が ±5% を超えたメッシュ。低GIの安定（F）は描いていない。`}
+ else{L_.innerHTML=VLAB.map((l,j)=>`<span><i style="background:${VPAL[j]}"></i>${esc(l)}</span>`).join("");
+  document.getElementById("lnote").textContent=def==="v4"?`${W}、持続人工構造物の開発率（開発画素 ÷ 有効画素）。論文Aの空間回帰の被説明変数。高GI地形と、低GIで開発・回復のあったメッシュを表示。`:`${W}、従来の定義の純開発率（開発 − 回復）。0 以下は灰色。`}}
+function press(id,k){for(const b of document.querySelectorAll(`#${id} button`))b.setAttribute("aria-pressed",b.dataset.k===k)}
+function setBase(k){map.removeLayer(BL[base]);base=k;BL[k].addTo(map);BL[k].bringToBack();press("bases",k);alpha=k==="photo"?0.45:0.8;document.getElementById("alpha").value=alpha;OV.redraw()}
+
+function cellAt(ll){const r=Math.floor((46-ll.lat)/LAT4),c=Math.floor((ll.lng-122)/LON4);return IDX.get(r*100000+c)}
+map.on("mousemove",e=>{if(!C)return;const i=cellAt(e.latlng);let t=`北緯 ${e.latlng.lat.toFixed(3)}° 東経 ${e.latlng.lng.toFixed(3)}°`;
+ if(i!==undefined)t+=`  GI ${(C.g[i]/10).toFixed(1)}・${TN[typeOf(i,def,win)]}`;hud.textContent=t});
+let selRect=null;
+const tag=j=>`<span class="tg" style="background:${TC[j]||"#888"}">${"ABCDEF"[j]}</span>`;
+map.on("click",e=>{if(!C)return;const i=cellAt(e.latlng);if(selRect){map.removeLayer(selRect);selRect=null}if(i===undefined)return;
+ const r=C.r[i],c=C.c[i],b=[[46-(r+1)*LAT4,122+c*LON4],[46-r*LAT4,122+(c+1)*LON4]];
+ selRect=L.rectangle(b,{pane:"selp",color:"#1f6feb",weight:2.5,fill:false,interactive:false}).addTo(map);
+ const h=`<div class="small">${esc(D.meta.prefs[C.p[i]])}・GI地形スコア ${(C.g[i]/10).toFixed(1)}（${hiGI(i)?"高GI":"低GI"}）</div>
+ <table><thead><tr><th></th><th>短期 2020–24</th><th>長期 2011–22</th></tr></thead><tbody>
+ <tr><td>持続人工構造物</td><td>${tag(typeOf(i,"v4","s"))} ${(C.vs[i]/10).toFixed(1)}%</td><td>${tag(typeOf(i,"v4","l"))} ${(C.vl[i]/10).toFixed(1)}%</td></tr>
+ <tr><td>従来の定義</td><td>${tag(typeOf(i,"v0","s"))} ${(C.ns[i]/10).toFixed(1)}%</td><td>${tag(typeOf(i,"v0","l"))} ${(C.nl[i]/10).toFixed(1)}%</td></tr></tbody></table>
+ <div class="small">数字は 持続人工構造物 = 開発率、従来 = 純開発率（開発 − 回復）。航空写真で中身を確かめられます。</div>`;
+ L.popup({maxWidth:320,minWidth:250}).setLatLng([(b[0][0]+b[1][0])/2,(b[0][1]+b[1][1])/2]).setContent(h).openOn(map).on("remove",()=>{if(selRect){map.removeLayer(selRect);selRect=null}})});
+
+for(const [id,A,cur] of [["layers",LAYERS,layer],["defs",DEFS,def],["wins",WINS,win],["bases",BASES,base]]){
+ const el=document.getElementById(id);el.innerHTML=A.map(([k,l])=>`<button data-k="${k}" aria-pressed="${k===cur}">${l}</button>`).join("");
+ el.onclick=e=>{const b=e.target.closest("button");if(!b)return;const k=b.dataset.k;
+  if(id==="bases")return setBase(k);if(id==="layers")layer=k;if(id==="defs")def=k;if(id==="wins")win=k;press(id,k);if(C)redraw()}}
+document.getElementById("hiOnly").onchange=e=>{hiOnly=e.target.checked;OV.redraw()};
+document.getElementById("alpha").onchange=e=>{alpha=+e.target.value;OV.redraw()};
+new ResizeObserver(()=>map.invalidateSize()).observe(document.getElementById("map"));
+function home(){map.fitBounds([[31.0,129.3],[45.5,145.8]])}
+home();legend();
+
+const f1=v=>(+v).toFixed(1),f2=v=>(+v).toFixed(2),sg=v=>(v>=0?"+":"−")+Math.abs(v).toFixed(v!==0&&Math.abs(v)<0.1?3:2);
+fetch("data.json").then(r=>r.json()).then(d=>{D=d;C=d.cols;N=C.r.length;
+ for(let i=0;i<N;i++){IDX.set(C.r[i]*100000+C.c[i],i);const k=(C.r[i]>>5)*10000+(C.c[i]>>5);let b=BK.get(k);if(!b)BK.set(k,b=[]);b.push(i)}
+ reorder();OV.addTo(map);legend();map.invalidateSize();home();document.getElementById("load").remove();window.__map=map;
+ const T=d.meta.t2b,g=(w,v)=>T.find(r=>r["窓"]===w&&r["変種"]===v);
+ const l4=g("long","V4"),s4=g("short","V4"),l0=g("long","V0"),s0=g("short","V0");
+ document.getElementById("figs").innerHTML=[[`${f1(l4["開発進行率の比"])}倍・${f1(s4["開発進行率の比"])}倍`,"高GI地形が開発される割合は低GI地形の何倍か（持続人工構造物、長期・短期）"],
+  [`${f2(l0["非対称比"])} → ${f2(s0["非対称比"])}`,"従来の非対称比は期間で逆転していた（長期 → 短期）。原因は「回復」の誤判読"],
+  ["1.3倍・2.1倍","森林の少ない未市街化地どうしで比べると、偏りは小さい（長期・短期）"]].map(([a,b])=>`<div><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join("");
+ const VN={V0:"従来",V1:"持続のみ",V2:"持続＋伐採除く",V3n:"裸地除く",V3:"裸地除く＋持続",V4:"持続人工構造物"},ord=["V0","V1","V2","V3","V4"];
+ document.querySelector("#t2b tbody").innerHTML=["long","short"].flatMap(w=>ord.map(v=>g(w,v)).filter(Boolean).map(r=>`<tr class="${r["変種"]==="V4"?"main":""}"><td>${w==="long"?"長期":"短期"}</td><td>${esc(VN[r["変種"]])}</td><td class="n">${f1(r["開発進行率の比"])}（${f1(r["CI下"])}–${f1(r["CI上"])}）</td><td class="n">${(+r["高GI開発%"]).toFixed(2)}</td><td class="n">${(+r["低GI開発%"]).toFixed(3)}</td><td class="n">${f2(r["非対称比"])}</td></tr>`)).join("");
+ const S=d.meta.spatial,sp=(y,s)=>S.find(r=>r.y===y&&r.spec===s);
+ document.querySelector("#tsp tbody").innerHTML=[["M1","統制なし"],["M2","統制あり"]].map(([s,l])=>{const a=sp("grossV4_short",s),b=sp("grossV4_long",s);
+  return `<tr><td>${l}</td><td class="n">${sg(a.total_effect_gi)}（${sg(a.ci_lo)}〜${sg(a.ci_hi)}）</td><td class="n">${sg(b.total_effect_gi)}（${sg(b.ci_lo)}〜${sg(b.ci_hi)}）</td></tr>`}).join("");
+}).catch(err=>{document.getElementById("load").textContent="データを読めませんでした（"+err+"）"});
+}
+</script>
+</body>
+</html>
