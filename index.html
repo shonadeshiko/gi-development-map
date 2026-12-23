@@ -28,6 +28,7 @@ h2{font-size:22px;line-height:1.25;margin:0 0 12px;font-weight:700;word-break:ke
 .seg{display:flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .seg button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border:0;background:var(--panel);color:var(--ink);cursor:pointer}
 .seg button+button{border-left:1px solid var(--line)}
+.seg button:disabled{opacity:.4;cursor:default}
 .seg button[aria-pressed=true]{background:var(--acc);color:light-dark(#fff,#121417);font-weight:700}
 @media(max-width:700px){.seg{width:100%}.seg button{flex:1 1 auto}}
 button:focus-visible,select:focus-visible{outline:3px solid #e6a23c;outline-offset:2px}
@@ -73,6 +74,7 @@ ul{padding-left:1.2em;margin:8px 0}li{margin:5px 0}
 <section class="mapband" aria-label="地図">
 <div class="bar">
 <div class="seg" id="layers" role="group" aria-label="表示する値"></div>
+<div class="seg" id="rulers" role="group" aria-label="4つの物差し（短期・持続人工構造物）"></div>
 <div class="seg" id="defs" role="group" aria-label="開発の定義"></div>
 <div class="seg" id="wins" role="group" aria-label="期間"></div>
 </div>
@@ -87,6 +89,22 @@ ul{padding-left:1.2em;margin:8px 0}li{margin:5px 0}
 <div class="legend" id="legend"></div>
 <p class="note" id="lnote"></p>
 </section>
+
+<section class="band" id="lcasec"><div class="wrap">
+<h2>同じ転換を4つの物差しで数える（LCA の応用、短期 2020→2024）</h2>
+<p class="small">上の「物差し」のボタンで切り替えられます。持続人工構造物への転換の前の土地を、環境省の植生図を IUCN 生態系類型に読み替えて特定し、4つの物差しで損失を数えました。色はそのメッシュが全国合計の何 ppm（100万分の1）を占めるか。</p>
+<div class="cols">
+<div><div class="scroll"><table class="stack" id="tlh"><thead><tr><th>物差し</th><th>何を数えるか</th><th class="n">高GI地形の割合</th></tr></thead><tbody></tbody></table></div></div>
+<div><div class="scroll"><table class="stack" id="tlf"><thead><tr><th>転換元</th><th class="n">面積</th><th class="n">GLAM3</th><th class="n">地下水涵養</th><th class="n">洪水（位置つき）</th></tr></thead><tbody></tbody></table></div>
+<p class="small">各物差しの全国合計に対する寄与（%）。GLAM3 の負は「改善」と数えていること。洪水は単価のある転換（水田・畑・森林・人工林）だけ。</p></div>
+</div>
+<ul class="small">
+<li><b>ずれているのは GLAM3 だけ。</b>LANCA（地下水涵養）と位置なしの洪水では、高GI の割合は面積とほぼ同じ。水田・畑の市街地化は、GLAM3 では改善、LANCA・洪水では損失として数えられ、物差しで符号が変わる。</li>
+<li>GLAM3・LANCA・洪水の単価は、どれも区分ごとに全国一律で、水が集まる位置を知らない。洪水の単価を浸水想定区域で重みづけすると、損失の約98%が高GI地形に集まる。ただし GI地形スコアと浸水想定区域はほぼ同じ場所を指す（論文A で AUC 0.95）ので、独立な裏づけではない。</li>
+<li>区分の対応（IUCN 類型 → GLAM3・LANCA の土地利用）は仮置き。洪水の単価は代替法（水田 26.8万円/ha/年 など）、森林は日本学術会議 2001 を面積で割った近似。区域の外の上流の貯留が下流を守る効果は数えていない。</li>
+</ul>
+<p class="small">出典: GLAM3（Scherer et al. 2023）、LANCA v2.5（Fraunhofer IBP 2018、日本の係数）、環境省 現存植生図 → IUCN 生態系類型、国土数値情報 浸水想定区域。外部脳 PJ56 scripts/07〜13。</p>
+</div></section>
 
 <section class="band"><div class="wrap cols">
 <div>
@@ -112,7 +130,7 @@ ul{padding-left:1.2em;margin:8px 0}li{margin:5px 0}
 <li>写真判読による精度の検証はしていない。人工構造物に限ったので、造成中の裸地や太陽光発電所への転換は数えていない（開発を少なめに数える）。</li>
 <li>500mメッシュは標準4次メッシュ（緯度経度、EPSG:4326）。地図は Leaflet（Web メルカトル）で表示している。低GI地形の F（安定）は描いていない。</li>
 </ul>
-<p class="small">出典: JAXA「高解像度土地利用土地被覆図」v16.09（2011年）・v25.04（2020・2022・2024年）、環境省 Eco-DRR 基礎情報（TWI・HAND から GI地形スコアを算出）、国土数値情報 行政区域。背景は地理院タイル（淡色地図・全国最新写真）。外部脳 PJ56 試作（2026-12-23、scripts/01〜06）、論文A 日本語版 v8.1 の数値と同じ。</p>
+<p class="small">地図の「物差し」は下の「同じ転換を4つの物差しで数える」の節を参照。出典: JAXA「高解像度土地利用土地被覆図」v16.09（2011年）・v25.04（2020・2022・2024年）、環境省 Eco-DRR 基礎情報（TWI・HAND から GI地形スコアを算出）、国土数値情報 行政区域。背景は地理院タイル（淡色地図・全国最新写真）。外部脳 PJ56 試作（2026-12-23、scripts/01〜06）、論文A 日本語版 v8.1 の数値と同じ。</p>
 </div></section>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
@@ -120,6 +138,12 @@ ul{padding-left:1.2em;margin:8px 0}li{margin:5px 0}
 {
 const LAT4=1/240,LON4=1/160;
 const LAYERS=[["t","類型"],["v","開発率"]];
+const RULERS=[["a","転換の面積"],["b","GLAM3"],["w","地下水涵養"],["f","洪水（位置つき）"]];
+// 物差し: [名前, 単位, データの倍率]。値 ÷ 倍率 が実数
+const LK={a:["転換の面積","ha",100],b:["GLAM3 生物多様性の損失","μPDF·年",1e6],w:["LANCA 地下水涵養の損失","m³/年",1],f:["洪水の緩和の損失（浸水想定区域で重みづけ）","万円/年",10]};
+const LBR=[1,3,10,30,100],LLAB=["1 ppm未満","1〜3","3〜10","10〜30","30〜100","100 ppm以上"];
+const LPAL=["#fde5c8","#fbbf86","#f48c52","#de5a2d","#b2361a","#5c1408"],LNEG="#3b75c4";
+const isL=()=>layer in LK;
 const DEFS=[["v4","持続人工構造物"],["v0","従来の定義"]];
 const WINS=[["s","短期 2020–2024"],["l","長期 2011–2022"]];
 const BASES=[["pale","淡色地図"],["photo","航空写真"]];
@@ -129,7 +153,10 @@ const TC=["#d62728","#2ca02c","#1f77b4","#f2a65a","#9ecae1",null];
 const VBR=[0.0001,1,3,10,30,60],VLAB=["0","1%未満","1〜3%","3〜10%","10〜30%","30〜60%","60%以上"];
 const VPAL=["#c9ccd1","#fde5c8","#fbbf86","#f48c52","#de5a2d","#b2361a","#7a1e0e"];
 const hud=document.getElementById("hud"),esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let D=null,C=null,N=0,layer="t",def="v4",win="l",hiOnly=false,alpha=0.8,IDX=new Map(),BK=new Map(),ORDER=null;
+let D=null,C=null,N=0,layer="t",def="v4",win="l",hiOnly=false,alpha=0.8,IDX=new Map(),BK=new Map(),ORDER=null,M=null,Q=null,LM=null;
+function mk(cols){const s={C:cols,N:cols.r.length,IDX:new Map(),BK:new Map()};for(let i=0;i<s.N;i++){s.IDX.set(cols.r[i]*100000+cols.c[i],i);const k=(cols.r[i]>>5)*10000+(cols.c[i]>>5);let b=s.BK.get(k);if(!b)s.BK.set(k,b=[]);b.push(i)}return s}
+function use(s){C=s.C;N=s.N;IDX=s.IDX;BK=s.BK}
+const lv=i=>C[layer][i]/LK[layer][2],ppm=i=>lv(i)/LM.tot[layer]*1e6;
 
 const map=L.map("map",{zoomSnap:0.25,minZoom:4,maxZoom:18,maxBounds:[[18,115],[50,155]],preferCanvas:true});
 map.attributionControl.setPrefix(false);
@@ -140,13 +167,14 @@ map.createPane("ov").style.zIndex=350;map.createPane("selp").style.zIndex=640;
 
 // 類型 4 通りの取り出し: t = 従来短期 + 6×従来長期 + 36×持続短期 + 216×持続長期
 const typeOf=(i,d,w)=>Math.floor(C.t[i]/({v0s:1,v0l:6,v4s:36,v4l:216}[d+w]))%6;
-const hiGI=i=>C.g[i]>=35;
+const hiGI=i=>isL()?C.g[i]===1:C.g[i]>=35;
 function vrate(i){if(def==="v4")return(win==="s"?C.vs[i]:C.vl[i])/10;return(win==="s"?C.ns[i]:C.nl[i])/10}
-function cls(i){if(layer==="t")return typeOf(i,def,win);const v=vrate(i);if(v<=0)return 0;let j=1;while(j<VBR.length&&v>=VBR[j])j++;return j}
-function color(c){return layer==="t"?TC[c]:VPAL[c]}
+function cls(i){if(isL()){const v=C[layer][i];if(v===0)return -1;if(v<0)return 9;const p=ppm(i);let j=0;while(j<LBR.length&&p>=LBR[j])j++;return j}
+ if(layer==="t")return typeOf(i,def,win);const v=vrate(i);if(v<=0)return 0;let j=1;while(j<VBR.length&&v>=VBR[j])j++;return j}
+function color(c){if(isL())return c===9?LNEG:LPAL[c];return layer==="t"?TC[c]:VPAL[c]}
 // 重ね順: 類型は B・E を下、A・C・D を上に。開発率は大きいほど上
 const RANK=[5,1,4,3,2,0];
-function rank(i){const c=cls(i);return layer==="t"?RANK[c]:c}
+function rank(i){const c=cls(i);if(isL())return c===9?-1:c;return layer==="t"?RANK[c]:c}
 
 const Grid=L.GridLayer.extend({createTile(cp){const t=document.createElement("canvas"),sz=this.getTileSize();t.width=sz.x;t.height=sz.y;if(!C)return t;
  const x=t.getContext("2d"),z=cp.z,nw=map.unproject([cp.x*sz.x,cp.y*sz.y],z),se=map.unproject([(cp.x+1)*sz.x,(cp.y+1)*sz.y],z);
@@ -154,7 +182,7 @@ const Grid=L.GridLayer.extend({createTile(cp){const t=document.createElement("ca
  const list=[];for(let br=r0>>5;br<=r1>>5;br++)for(let bc=c0>>5;bc<=c1>>5;bc++){const b=BK.get(br*10000+bc);if(b)for(const i of b)list.push(i)}
  list.sort((a,b)=>ORDER[a]-ORDER[b]);
  const ox=cp.x*sz.x,oy=cp.y*sz.y;x.globalAlpha=alpha;
- for(const i of list){if(hiOnly&&!hiGI(i))continue;const c=cls(i);if(layer==="t"&&c===5)continue;if(layer==="v"&&!hiGI(i)&&c===0)continue;
+ for(const i of list){if(hiOnly&&!hiGI(i))continue;const c=cls(i);if(c<0)continue;if(layer==="t"&&c===5)continue;if(layer==="v"&&!hiGI(i)&&c===0)continue;
   const r=C.r[i],cc=C.c[i],p0=map.project([46-r*LAT4,122+cc*LON4],z),p1=map.project([46-(r+1)*LAT4,122+(cc+1)*LON4],z);
   let w=p1.x-p0.x,h=p1.y-p0.y,px=p0.x-ox,py=p0.y-oy;if(w<1.5){px-=(1.5-w)/2;w=1.5}if(h<1.5){py-=(1.5-h)/2;h=1.5}
   x.fillStyle=color(c);x.fillRect(px,py,w,h)}
@@ -164,6 +192,9 @@ function reorder(){ORDER=new Float64Array(N);for(let i=0;i<N;i++)ORDER[i]=rank(i
 function redraw(){reorder();OV.redraw();legend()}
 const DEFN={v4:"持続人工構造物（人工構造物のみ・3時点で続いた変化）",v0:"従来の定義（人工構造物・裸地・太陽光・温室、持続を問わない）"};
 function legend(){const L_=document.getElementById("legend"),W=win==="s"?"短期 2020→2024":"長期 2011→2022";
+ for(const b of document.querySelectorAll("#defs button,#wins button"))b.disabled=isL();
+ if(isL()){if(!LM)return;L_.innerHTML=LLAB.map((l,j)=>`<span><i style="background:${LPAL[j]}"></i>${esc(l)}</span>`).join("")+(layer==="b"?`<span><i style="background:${LNEG}"></i>負（改善と数える）</span>`:"");
+  const t=LM.tot[layer];document.getElementById("lnote").textContent=`${LK[layer][0]}。短期 2020→2024・持続人工構造物への転換に限る（定義・期間の切り替えは効かない）。色はメッシュの値が全国合計（${t.toLocaleString()} ${LK[layer][1]}）の何 ppm か。高GI地形の割合 ${LM.hi[{a:"面積",b:"GLAM3",w:"LANCA",f:"洪水位置"}[layer]]}%。`;return}
  if(layer==="t"){L_.innerHTML=TN.slice(0,5).map((n,j)=>`<span><i style="background:${TC[j]}"></i>${esc(n)}（${esc(TD[j])}）</span>`).join("");
   document.getElementById("lnote").textContent=`${W}、${DEFN[def]}。高GI = GI地形スコア3.5以上。開発進行・回復は純開発率（開発 − 回復）が ±5% を超えたメッシュ。低GIの安定（F）は描いていない。`}
  else{L_.innerHTML=VLAB.map((l,j)=>`<span><i style="background:${VPAL[j]}"></i>${esc(l)}</span>`).join("");
@@ -173,23 +204,29 @@ function setBase(k){map.removeLayer(BL[base]);base=k;BL[k].addTo(map);BL[k].brin
 
 function cellAt(ll){const r=Math.floor((46-ll.lat)/LAT4),c=Math.floor((ll.lng-122)/LON4);return IDX.get(r*100000+c)}
 map.on("mousemove",e=>{if(!C)return;const i=cellAt(e.latlng);let t=`北緯 ${e.latlng.lat.toFixed(3)}° 東経 ${e.latlng.lng.toFixed(3)}°`;
- if(i!==undefined)t+=`  GI ${(C.g[i]/10).toFixed(1)}・${TN[typeOf(i,def,win)]}`;hud.textContent=t});
+ if(i!==undefined)t+=isL()?`  ${["低GI","高GI","GI不明"][C.g[i]]}・${lv(i).toLocaleString(undefined,{maximumFractionDigits:2})} ${LK[layer][1]}`:`  GI ${(C.g[i]/10).toFixed(1)}・${TN[typeOf(i,def,win)]}`;hud.textContent=t});
 let selRect=null;
 const tag=j=>`<span class="tg" style="background:${TC[j]||"#888"}">${"ABCDEF"[j]}</span>`;
 map.on("click",e=>{if(!C)return;const i=cellAt(e.latlng);if(selRect){map.removeLayer(selRect);selRect=null}if(i===undefined)return;
  const r=C.r[i],c=C.c[i],b=[[46-(r+1)*LAT4,122+c*LON4],[46-r*LAT4,122+(c+1)*LON4]];
  selRect=L.rectangle(b,{pane:"selp",color:"#1f6feb",weight:2.5,fill:false,interactive:false}).addTo(map);
- const h=`<div class="small">${esc(D.meta.prefs[C.p[i]])}・GI地形スコア ${(C.g[i]/10).toFixed(1)}（${hiGI(i)?"高GI":"低GI"}）</div>
+ const h=isL()?`<div class="small">${["低GI地形","高GI地形","GI不明"][C.g[i]]}・短期 2020→2024 の持続人工構造物への転換</div>
+ <table><tbody>${Object.entries(LK).map(([k,[n,u,s]])=>`<tr><td>${esc(n)}</td><td class="n">${(C[k][i]/s).toLocaleString(undefined,{maximumSignificantDigits:3})} ${u}</td></tr>`).join("")}</tbody></table>
+ <div class="small">GLAM3 の負は改善と数える。洪水は浸水想定区域にかかるメッシュだけに価値を置く。</div>`:`<div class="small">${esc(D.meta.prefs[C.p[i]])}・GI地形スコア ${(C.g[i]/10).toFixed(1)}（${hiGI(i)?"高GI":"低GI"}）</div>
  <table><thead><tr><th></th><th>短期 2020–24</th><th>長期 2011–22</th></tr></thead><tbody>
  <tr><td>持続人工構造物</td><td>${tag(typeOf(i,"v4","s"))} ${(C.vs[i]/10).toFixed(1)}%</td><td>${tag(typeOf(i,"v4","l"))} ${(C.vl[i]/10).toFixed(1)}%</td></tr>
  <tr><td>従来の定義</td><td>${tag(typeOf(i,"v0","s"))} ${(C.ns[i]/10).toFixed(1)}%</td><td>${tag(typeOf(i,"v0","l"))} ${(C.nl[i]/10).toFixed(1)}%</td></tr></tbody></table>
  <div class="small">数字は 持続人工構造物 = 開発率、従来 = 純開発率（開発 − 回復）。航空写真で中身を確かめられます。</div>`;
  L.popup({maxWidth:320,minWidth:250}).setLatLng([(b[0][0]+b[1][0])/2,(b[0][1]+b[1][1])/2]).setContent(h).openOn(map).on("remove",()=>{if(selRect){map.removeLayer(selRect);selRect=null}})});
 
-for(const [id,A,cur] of [["layers",LAYERS,layer],["defs",DEFS,def],["wins",WINS,win],["bases",BASES,base]]){
+for(const [id,A,cur] of [["layers",LAYERS,layer],["rulers",RULERS,layer],["defs",DEFS,def],["wins",WINS,win],["bases",BASES,base]]){
  const el=document.getElementById(id);el.innerHTML=A.map(([k,l])=>`<button data-k="${k}" aria-pressed="${k===cur}">${l}</button>`).join("");
  el.onclick=e=>{const b=e.target.closest("button");if(!b)return;const k=b.dataset.k;
-  if(id==="bases")return setBase(k);if(id==="layers")layer=k;if(id==="defs")def=k;if(id==="wins")win=k;press(id,k);if(C)redraw()}}
+  if(id==="bases")return setBase(k);if(id==="defs")def=k;if(id==="wins")win=k;
+  if(id==="layers"||id==="rulers"){layer=k;press("layers",k);press("rulers",k);
+   if(isL()&&!Q){const ld=document.getElementById("load");ld.textContent="物差しのデータを読み込み中…（約12MB）";ld.style.display="grid";
+    fetch("lca.json").then(r=>r.json()).then(d=>{Q=mk(d.cols);ld.style.display="none";if(isL()){use(Q);map.invalidateSize();redraw();setTimeout(()=>OV.redraw(),300)}}).catch(err=>{ld.textContent="データを読めませんでした（"+err+"）"});return}
+   if(M)use(isL()?Q:M)}else press(id,k);if(C)redraw()}}
 document.getElementById("hiOnly").onchange=e=>{hiOnly=e.target.checked;OV.redraw()};
 document.getElementById("alpha").onchange=e=>{alpha=+e.target.value;OV.redraw()};
 new ResizeObserver(()=>map.invalidateSize()).observe(document.getElementById("map"));
@@ -197,9 +234,14 @@ function home(){map.fitBounds([[31.0,129.3],[45.5,145.8]])}
 home();legend();
 
 const f1=v=>(+v).toFixed(1),f2=v=>(+v).toFixed(2),sg=v=>(v>=0?"+":"−")+Math.abs(v).toFixed(v!==0&&Math.abs(v)<0.1?3:2);
-fetch("data.json").then(r=>r.json()).then(d=>{D=d;C=d.cols;N=C.r.length;
- for(let i=0;i<N;i++){IDX.set(C.r[i]*100000+C.c[i],i);const k=(C.r[i]>>5)*10000+(C.c[i]>>5);let b=BK.get(k);if(!b)BK.set(k,b=[]);b.push(i)}
- reorder();OV.addTo(map);legend();map.invalidateSize();home();document.getElementById("load").remove();window.__map=map;
+fetch("lca_meta.json").then(r=>r.json()).then(m=>{LM=m;
+ document.querySelector("#tlh tbody").innerHTML=[["面積","転換の面積","面積"],["GLAM3","GLAM3（生物多様性、種の潜在的な消失）","GLAM3"],["LANCA","LANCA 地下水涵養の損失","LANCA"],["SQI","LANCA SQI（EU 環境フットプリントの土地利用）","SQI"],["洪水","洪水の緩和（位置なし）","洪水"],["洪水位置","洪水の緩和（浸水想定区域で重みづけ）","洪水位置"]]
+  .map(([k,a,b])=>`<tr class="${k==="洪水位置"||k==="GLAM3"?"main":""}"><td>${esc(k==="洪水位置"?"洪水（位置つき）":k)}</td><td>${esc(a)}</td><td class="n">${f1(m.hi[b])}%</td></tr>`).join("");
+ const P=(r,k)=>r[k]===""?"—":f1(r[k]);
+ document.querySelector("#tlf tbody").innerHTML=m.from.slice().sort((x,y)=>y["面積_割合pct"]-x["面積_割合pct"]).map(r=>`<tr><td>${esc(r["転換元"])}</td><td class="n">${P(r,"面積_割合pct")}</td><td class="n">${P(r,"uPDF年_主_割合pct")}</td><td class="n">${P(r,"地下水涵養_万m3年_主_割合pct")}</td><td class="n">${P(r,"洪水位置_割合pct")}</td></tr>`).join("");
+ legend()});
+fetch("data.json").then(r=>r.json()).then(d=>{D=d;M=mk(d.cols);if(!isL())use(M);
+ reorder();OV.addTo(map);legend();map.invalidateSize();home();document.getElementById("load").style.display="none";window.__map=map;
  const T=d.meta.t2b,g=(w,v)=>T.find(r=>r["窓"]===w&&r["変種"]===v);
  const l4=g("long","V4"),s4=g("short","V4"),l0=g("long","V0"),s0=g("short","V0");
  document.getElementById("figs").innerHTML=[[`${f1(l4["開発進行率の比"])}倍・${f1(s4["開発進行率の比"])}倍`,"高GI地形が開発される割合は低GI地形の何倍か（持続人工構造物、長期・短期）"],
